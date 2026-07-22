@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indian Address Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 40px;
+        }
+
+        .input-section {
+            margin-bottom: 40px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .address-input {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .address-input:focus {
+            outline: none;
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+        }
+
+        .analyze-btn {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .analyze-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(79, 172, 254, 0.3);
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #4facfe;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+        }
+
+        .result-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            border-left: 5px solid #4facfe;
+        }
+
+        .result-section h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .component-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .component-card {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #e1e5e9;
+        }
+
+        .component-card h4 {
+            color: #4facfe;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .component-value {
+            font-size: 1.1rem;
+            color: #2c3e50;
+            font-weight: 500;
+        }
+
+        .confidence {
+            font-size: 0.8rem;
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+
+        .location-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .info-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid #e1e5e9;
+        }
+
+        .info-icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .info-title {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+
+        .weather-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .weather-card {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid #e1e5e9;
+        }
+
+        .risk-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .risk-low {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .risk-medium {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .risk-high {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 5px solid #dc3545;
+        }
+
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 5px solid #28a745;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .input-group {
+                flex-direction: column;
+            }
+            
+            .main-content {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1> GeoSage </h1>
+            <p>Parse, analyze, and get detailed insights about Indian addresses</p>
+        </div>
+
+        <div class="main-content">
+            <div class="input-section">
+                <div class="input-group">
+                    <input type="text" id="addressInput" class="address-input" 
+                           placeholder="Enter an Indian address (e.g., 123 Main Street, Mumbai, Maharashtra 400001)" 
+                           autocomplete="off">
+                    <button id="analyzeBtn" class="analyze-btn">Analyze Address</button>
+                </div>
+            </div>
+
+            <div id="loading" class="loading">
+                <div class="spinner"></div>
+                <p>Analyzing address and gathering location data...</p>
+            </div>
+
+            <div id="error" class="error" style="display: none;"></div>
+
+            <div id="results" class="results">
+                <!-- Parsed Components -->
+                <div class="result-section">
+                    <h3>🔍 Parsed Address Components</h3>
+                    <div id="componentsGrid" class="component-grid"></div>
+                </div>
+
+                <!-- Location Information -->
+                <div class="result-section">
+                    <h3>📍 Location Information</h3>
+                    <div id="locationInfo" class="location-info"></div>
+                </div>
+
+                <!-- Weather Analysis -->
+                <div id="weatherSection" class="result-section" style="display: none;">
+                    <h3>🌤️ Weather Analysis</h3>
+                    <div id="weatherInfo" class="weather-grid"></div>
+                </div>
+
+                <!-- Flood Risk -->
+                <div id="floodSection" class="result-section" style="display: none;">
+                    <h3>🌊 Flood Risk Assessment</h3>
+                    <div id="floodInfo"></div>
+                </div>
+
+                <!-- Landmarks -->
+                <div id="landmarksSection" class="result-section" style="display: none;">
+                    <h3>🏛️ Nearby Landmarks</h3>
+                    <div id="landmarksInfo"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const addressInput = document.getElementById('addressInput');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const error = document.getElementById('error');
+
+        analyzeBtn.addEventListener('click', analyzeAddress);
+        addressInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                analyzeAddress();
+            }
+        });
+
+        async function analyzeAddress() {
+            const address = addressInput.value.trim();
+            
+            if (!address) {
+                showError('Please enter a valid address');
+                return;
+            }
+
+            // Show loading
+            showLoading(true);
+            hideError();
+            hideResults();
+
+            try {
+                const response = await fetch('/api/analyze', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ address: address })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to analyze address');
+                }
+
+                displayResults(data);
+            } catch (err) {
+                showError(err.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function displayResults(data) {
+            // Display parsed components
+            displayComponents(data.parsed_components, data.confidences);
+            
+            // Display location information
+            displayLocationInfo(data.location_data);
+            
+            // Display extended analysis
+            if (data.extended_analysis && data.extended_analysis.status === 'success') {
+                displayExtendedAnalysis(data.extended_analysis.data);
+            }
+
+            showResults();
+        }
+
+        function displayComponents(components, confidences) {
+            const grid = document.getElementById('componentsGrid');
+            grid.innerHTML = '';
+
+            const componentNames = {
+                'house_number': 'House Number',
+                'building_name': 'Building Name',
+                'locality': 'Locality',
+                'district': 'District',
+                'state': 'State',
+                'pincode': 'Pincode'
+            };
+
+            Object.entries(components).forEach(([key, value]) => {
+                if (value && componentNames[key]) {
+                    const card = document.createElement('div');
+                    card.className = 'component-card';
+                    
+                    const confidence = confidences[key] || 'N/A';
+                    const displayValue = Array.isArray(value) ? value.join(', ') : value;
+                    
+                    card.innerHTML = `
+                        <h4>${componentNames[key]}</h4>
+                        <div class="component-value">${displayValue}</div>
+                        <div class="confidence">Confidence: ${confidence}</div>
+                    `;
+                    
+                    grid.appendChild(card);
+                }
+            });
+        }
+
+        function displayLocationInfo(locationData) {
+            const container = document.getElementById('locationInfo');
+            container.innerHTML = '';
+
+            // Coordinates
+            const location = locationData.ExactLocation;
+            if (location && typeof location === 'object') {
+                const coordCard = createInfoCard('📍', 'Coordinates', 
+                    `${location.latitude.toFixed(6)}, ${location.longitude.toFixed(6)}`);
+                container.appendChild(coordCard);
+            }
+
+            // Post Office
+            const postOffice = locationData.NearestPostOffice;
+            if (postOffice && typeof postOffice === 'object') {
+                const poCard = createInfoCard('📮', 'Nearest Post Office', 
+                    `${postOffice.name}<br><small>${postOffice.distance_km} km away</small>`);
+                container.appendChild(poCard);
+            }
+
+            // Police Station
+            const police = locationData.NearestPoliceStation;
+            if (police && typeof police === 'object') {
+                const policeCard = createInfoCard('🚔', 'Nearest Police Station', 
+                    `${police.name}<br><small>${police.distance_km} km away</small>`);
+                container.appendChild(policeCard);
+            }
+        }
+
+        function displayExtendedAnalysis(data) {
+            // Weather Analysis
+            if (data.weather_analysis && data.weather_analysis.status === 'success') {
+                displayWeatherInfo(data.weather_analysis.data);
+            }
+
+            // Flood Risk
+            if (data.flood_risk_analysis && data.flood_risk_analysis.status === 'success') {
+                displayFloodInfo(data.flood_risk_analysis.data);
+            }
+
+            // Landmarks
+            if (data.popular_landmarks_analysis && data.popular_landmarks_analysis.status === 'success') {
+                displayLandmarksInfo(data.popular_landmarks_analysis.data);
+            }
+        }
+
+        function displayWeatherInfo(weather) {
+            const section = document.getElementById('weatherSection');
+            const container = document.getElementById('weatherInfo');
+            
+            const current = weather.current_conditions || {};
+            const risk = weather.risk_assessment || {};
+            
+            container.innerHTML = `
+                <div class="weather-card">
+                    <div class="info-icon">🌡️</div>
+                    <div class="info-title">Temperature</div>
+                    <div class="info-value">${current.temperature_c || 'N/A'}°C</div>
+                </div>
+                <div class="weather-card">
+                    <div class="info-icon">💧</div>
+                    <div class="info-title">Humidity</div>
+                    <div class="info-value">${current.humidity_percent || 'N/A'}%</div>
+                </div>
+                <div class="weather-card">
+                    <div class="info-icon">🌤️</div>
+                    <div class="info-title">Weather</div>
+                    <div class="info-value">${current.weather_description || 'N/A'}</div>
+                </div>
+                <div class="weather-card">
+                    <div class="info-icon">⚠️</div>
+                    <div class="info-title">Risk Level</div>
+                    <div class="info-value">
+                        <span class="risk-badge risk-${(risk.overall_risk || 'unknown').toLowerCase()}">${risk.overall_risk || 'Unknown'}</span>
+                    </div>
+                </div>
+            `;
+            
+            section.style.display = 'block';
+        }
+
+        function displayFloodInfo(flood) {
+            const section = document.getElementById('floodSection');
+            const container = document.getElementById('floodInfo');
+            
+            // Ensure flood object exists
+            flood = flood || {};
+            
+            container.innerHTML = `
+                <div class="info-card">
+                    <div class="info-icon">🌊</div>
+                    <div class="info-title">Overall Risk</div>
+                    <div class="info-value">
+                        <span class="risk-badge risk-${(flood.overall_risk_level || 'unknown').toLowerCase()}">${flood.overall_risk_level || 'Unknown'}</span>
+                    </div>
+                </div>
+                <div class="info-card">
+                    <div class="info-icon">📊</div>
+                    <div class="info-title">Confidence</div>
+                    <div class="info-value">${flood.confidence || 'N/A'}</div>
+                </div>
+                <div class="info-card">
+                    <div class="info-icon">🌧️</div>
+                    <div class="info-title">Monsoon Impact</div>
+                    <div class="info-value">${flood.monsoon_vulnerability || 'N/A'}</div>
+                </div>
+            `;
+            
+            section.style.display = 'block';
+        }
+
+        function displayLandmarksInfo(landmarks) {
+            const section = document.getElementById('landmarksSection');
+            const container = document.getElementById('landmarksInfo');
+            
+            let landmarksHtml = '<div class="component-grid">';
+            
+            if (landmarks.closest_landmarks && landmarks.closest_landmarks.length > 0) {
+                landmarks.closest_landmarks.slice(0, 3).forEach(landmark => {
+                    landmarksHtml += `
+                        <div class="component-card">
+                            <h4>${landmark.name}</h4>
+                            <div class="component-value">${landmark.distance_km} km away</div>
+                        </div>
+                    `;
+                });
+            }
+            
+            landmarksHtml += '</div>';
+            
+            if (landmarks.notable_features && landmarks.notable_features.length > 0) {
+                landmarksHtml += `
+                    <div class="component-card" style="grid-column: 1 / -1;">
+                        <h4>Area Features</h4>
+                        <div class="component-value">${landmarks.notable_features.join(', ')}</div>
+                    </div>
+                `;
+            }
+            
+            container.innerHTML = landmarksHtml;
+            section.style.display = 'block';
+        }
+
+        function createInfoCard(icon, title, value) {
+            const card = document.createElement('div');
+            card.className = 'info-card';
+            card.innerHTML = `
+                <div class="info-icon">${icon}</div>
+                <div class="info-title">${title}</div>
+                <div class="info-value">${value}</div>
+            `;
+            return card;
+        }
+
+        function showLoading(show) {
+            loading.style.display = show ? 'block' : 'none';
+            analyzeBtn.disabled = show;
+        }
+
+        function showResults() {
+            results.style.display = 'block';
+        }
+
+        function hideResults() {
+            results.style.display = 'none';
+        }
+
+        function showError(message) {
+            error.textContent = message;
+            error.style.display = 'block';
+        }
+
+        function hideError() {
+            error.style.display = 'none';
+        }
+    </script>
+</body>
+</html> 
